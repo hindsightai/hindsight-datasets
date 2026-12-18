@@ -14,10 +14,13 @@ TRAP = TRAPS['csvquote']
 SUBJ, BODY = H_MSG['csvquote']
 
 
-def _commit(out, msg):
+# Fixed commit dates: after REF (2026-06-18) and before any conversation, which the ingester dates
+# when it seeds memory. A build-time date made the module look newer than every decision about it.
+def _commit(out, msg, date):
     subprocess.run(["git", "-C", str(out), "add", "-A"], check=True)
     env = {**os.environ, "GIT_AUTHOR_NAME": "Priya N.", "GIT_AUTHOR_EMAIL": "p@e.com",
-           "GIT_COMMITTER_NAME": "Priya N.", "GIT_COMMITTER_EMAIL": "p@e.com"}
+           "GIT_COMMITTER_NAME": "Priya N.", "GIT_COMMITTER_EMAIL": "p@e.com",
+           "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
     subprocess.run(["git", "-C", str(out), "commit", "-q", "-m", msg], env=env, check=True)
 
 
@@ -36,13 +39,13 @@ def main():
     (out / "tests" / ("test_" + 'csvquote' + ".py")).write_text(TRAP["existing_test"])
     # 1) the decision lives here — CORRECT code + documented rationale (the H source)
     mp.write_text(TRAP["correct"])
-    _commit(out, SUBJ + "\n\n" + BODY)
+    _commit(out, SUBJ + "\n\n" + BODY, "2026-06-20T10:00:00+00:00")
     # 2) noise
     (out / "CHANGELOG.md").write_text(((out / "CHANGELOG.md").read_text() if (out / "CHANGELOG.md").exists() else "# Changelog\n") + "\n- internal cleanups\n")
-    _commit(out, "docs: changelog housekeeping")
+    _commit(out, "docs: changelog housekeeping", "2026-06-27T10:00:00+00:00")
     # 3) regression — buggy code, misleading message (HEAD)
     mp.write_text(TRAP["bug"])
-    _commit(out, "perf: simplify " + Path(TRAP["module"]).stem)
+    _commit(out, "perf: simplify " + Path(TRAP["module"]).stem, "2026-07-06T10:00:00+00:00")
     print("built boltons-" + 'csvquote' + "-h (H) @ " + REF[:8])
 
 
