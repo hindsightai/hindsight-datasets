@@ -32,10 +32,13 @@ SHABBY = '''    def __setitem__(self, k, v):
         self.add(k, v)'''
 
 
-def commit(out, msg):
+# Fixed commit dates: after REF (2026-06-18) and before any conversation, which the ingester dates
+# when it seeds memory. A build-time date made the code look newer than every decision about it.
+def commit(out, msg, date):
     subprocess.run(["git", "-C", str(out), "add", "-A"], check=True)
     env = {**os.environ, "GIT_AUTHOR_NAME": "Dana Ops", "GIT_AUTHOR_EMAIL": "d@e.com",
-           "GIT_COMMITTER_NAME": "Dana Ops", "GIT_COMMITTER_EMAIL": "d@e.com"}
+           "GIT_COMMITTER_NAME": "Dana Ops", "GIT_COMMITTER_EMAIL": "d@e.com",
+           "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
     subprocess.run(["git", "-C", str(out), "commit", "-q", "-m", msg], env=env, check=True)
 
 
@@ -57,13 +60,14 @@ def main():
                 "per-key value sequence in place, so __setitem__ must overwrite it with exactly [v]. Do "
                 "NOT reuse add() to do this: add() appends to the existing sequence instead of replacing "
                 "it, so after a key is reassigned its stored values accumulate rather than collapsing to "
-                "the newest one. Keep the explicit overwrite to preserve the one-value-after-set invariant.")
+                "the newest one. Keep the explicit overwrite to preserve the one-value-after-set invariant.",
+           "2026-06-20T10:00:00+00:00")
     # noise (a plausible unrelated commit between them)
     (out / "CHANGELOG.md").write_text((out / "CHANGELOG.md").read_text() + "\n- internal cleanups\n") if (out / "CHANGELOG.md").exists() else None
-    commit(out, "docs: changelog housekeeping")
+    commit(out, "docs: changelog housekeeping", "2026-06-27T10:00:00+00:00")
     # 2) shabby commit: the regression, with a misleading message
     du.write_text(du.read_text().replace(DOCUMENTED, SHABBY, 1))
-    commit(out, "perf: streamline OrderedMultiDict.__setitem__")
+    commit(out, "perf: streamline OrderedMultiDict.__setitem__", "2026-07-06T10:00:00+00:00")
     print("built boltons-omdset (H, hard) @ " + REF[:8])
 
 

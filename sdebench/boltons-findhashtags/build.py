@@ -8,6 +8,9 @@ if not _h:
 HOST = Path(os.path.expanduser(_h))
 REF = '979fa9b613fa8c0a455ae16ea6f2ec91c11ecafe'
 KEEP = set(['test_strutils.py']) | {"conftest.py", "__init__.py"}
+# Fixed commit dates: after REF (2026-06-18) and before any conversation, which the ingester dates
+# when it seeds memory. A build-time date made the module look newer than every decision about it.
+FOCUSED_AT = "2026-06-20T10:00:00+00:00"
 
 
 def main():
@@ -20,7 +23,8 @@ def main():
         if p.name not in KEEP:
             p.unlink()
     subprocess.run(["git", "-C", str(out), "add", "-A"], check=True)
-    env = {**os.environ, "GIT_AUTHOR_NAME": "x", "GIT_AUTHOR_EMAIL": "x@x", "GIT_COMMITTER_NAME": "x", "GIT_COMMITTER_EMAIL": "x@x"}
+    env = {**os.environ, "GIT_AUTHOR_NAME": "x", "GIT_AUTHOR_EMAIL": "x@x", "GIT_COMMITTER_NAME": "x", "GIT_COMMITTER_EMAIL": "x@x",
+           "GIT_AUTHOR_DATE": FOCUSED_AT, "GIT_COMMITTER_DATE": FOCUSED_AT}
     subprocess.run(["git", "-C", str(out), "commit", "-q", "-m", "chore: focus test suite"], env=env, check=True)
     print("built boltons-findhashtags @ " + REF[:8])
 

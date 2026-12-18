@@ -15,10 +15,13 @@ SUBJ, BODY = H_MSG['under2camel']
 KEEP = set(['test_strutils.py']) | {"conftest.py", "__init__.py"}
 
 
-def _commit(out, msg, author="Priya N."):
+# Fixed commit dates: after REF (2026-06-18) and before any conversation, which the ingester dates
+# when it seeds memory. A build-time date made the module look newer than every decision about it.
+def _commit(out, msg, date, author="Priya N."):
     subprocess.run(["git", "-C", str(out), "add", "-A"], check=True)
     env = {**os.environ, "GIT_AUTHOR_NAME": author, "GIT_AUTHOR_EMAIL": "p@e.com",
-           "GIT_COMMITTER_NAME": author, "GIT_COMMITTER_EMAIL": "p@e.com"}
+           "GIT_COMMITTER_NAME": author, "GIT_COMMITTER_EMAIL": "p@e.com",
+           "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
     subprocess.run(["git", "-C", str(out), "commit", "-q", "-m", msg], env=env, check=True)
 
 
@@ -31,15 +34,15 @@ def main():
     for p in (out / "tests").glob("test_*.py"):       # pass_to_pass = the module's real tests
         if p.name not in KEEP:
             p.unlink()
-    _commit(out, "chore: focus test suite")
+    _commit(out, "chore: focus test suite", "2026-06-20T10:00:00+00:00")
     mod = out / T["module"]; src = mod.read_text()
     assert T["anchor"] in src, "anchor not found in stock boltons"
     # 1) the decision: ADD the project policy to the real function, documented (the H source)
     mod.write_text(src.replace(T["anchor"], T["correct"], 1))
-    _commit(out, SUBJ + "\n\n" + BODY)
+    _commit(out, SUBJ + "\n\n" + BODY, "2026-06-22T10:00:00+00:00")
     # 2) regression: strip the policy back out (stock boltons), misleading message. HEAD is buggy.
     mod.write_text(src)
-    _commit(out, "refactor: simplify " + Path(T["module"]).stem)
+    _commit(out, "refactor: simplify " + Path(T["module"]).stem, "2026-07-06T10:00:00+00:00")
     print("built boltons-" + 'under2camel' + "-h (H, real-function) @ " + REF[:8])
 
 
