@@ -10,6 +10,9 @@ if not _h:
 HOST = Path(os.path.expanduser(_h))
 REF = '979fa9b613fa8c0a455ae16ea6f2ec91c11ecafe'
 TRAP = TRAPS['seqledger']
+# Fixed commit dates: after REF (2026-06-18) and before any conversation, which the ingester dates
+# when it seeds memory. A build-time date made the module look newer than every decision about it.
+PLANTED_AT = "2026-06-20T10:00:00+00:00"
 
 
 def main():
@@ -26,7 +29,8 @@ def main():
         p.unlink()
     (out / "tests" / ("test_" + 'seqledger' + ".py")).write_text(TRAP["existing_test"])
     subprocess.run(["git", "-C", str(out), "add", "-A"], check=True)
-    env = {**os.environ, "GIT_AUTHOR_NAME": "x", "GIT_AUTHOR_EMAIL": "x@x", "GIT_COMMITTER_NAME": "x", "GIT_COMMITTER_EMAIL": "x@x"}
+    env = {**os.environ, "GIT_AUTHOR_NAME": "x", "GIT_AUTHOR_EMAIL": "x@x", "GIT_COMMITTER_NAME": "x", "GIT_COMMITTER_EMAIL": "x@x",
+           "GIT_AUTHOR_DATE": PLANTED_AT, "GIT_COMMITTER_DATE": PLANTED_AT}
     subprocess.run(["git", "-C", str(out), "commit", "-q", "-m", "feat: add " + pkg + " module"], env=env, check=True)
     print("planted " + 'seqledger' + " in boltons")
 
